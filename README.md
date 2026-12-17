@@ -56,13 +56,37 @@ procesan (limitación de python-docx). En raras ocasiones, un signo de
 puntuación corregido junto a la frontera de una negrita/cursiva puede
 heredar ese formato; es el único efecto colateral conocido.
 
+## Revisión editorial en Word y PDF
+
+El modo de revisión de Word genera `*_revisado.docx` con inserciones y
+eliminaciones aceptables o rechazables desde **Revisar**. Los comentarios
+del cuerpo y las tablas recogen el motivo y las referencias del pasaje.
+El informe incluye también las intervenciones en encabezados y pies.
+Los párrafos con revisiones previas, campos o enlaces quedan señalados
+para revisión manual.
+
+```bash
+python -m pip install "python-docx>=1.2" "pdfplumber>=0.11.9" "pypdf>=6.21.4"
+python corregir_docx.py documento.docx --revision
+python corregir_pdf.py documento.pdf
+```
+
+El PDF revisado conserva el texto de la página y añade anotaciones con las
+propuestas de corrección. En esta versión se analiza el texto seleccionable
+por fragmentos de línea. El informe señala las páginas que requieren OCR.
+Las dos salidas de revisión incluyen un informe `*_informe_revision.txt`.
+
+La regla **SUS-05** incorpora el cotejo con Martínez de Sousa, 3.ª ed. (2014),
+§ 10.5.5.3, punto 5, p. 328, el DPD de la RAE y la ASALE, «puntos suspensivos»,
+§ 1, y la recomendación de FundéuRAE, punto 3.
+
 ## Reglas (resumen)
 
 | Grupo | Qué hace |
 |---|---|
 | ESP-01..07 | Espaciado: múltiples, antes/después de signos, tras punto (con salvaguardas de siglas, iniciales y cifras), espacios atípicos |
 | COM-01..04 | Comillas rectas → latinas «»; anidación → “ ”; apóstrofo tipográfico ’ |
-| SUS-01..04 | Puntos suspensivos: … único, sin combinarse con «etc.» |
+| SUS-01..05 | Puntos suspensivos: … único, sin combinarse con «etc.» y espacio antes de la palabra siguiente |
 | GUI-01..03 | Rayas: -- → —, guion-inciso → raya, raya pegada al inciso |
 | NUM-01..05 | 25 % · 10 km · 25 °C · 1.º/3.ª/n.º (espacio fino U+202F cifra-símbolo) |
 | SIG-01..03 | ?? !! ,, duplicados; punto redundante tras ?/! |
@@ -72,13 +96,13 @@ Cada regla se activa/desactiva por su ID (configuración por cliente).
 
 ## Garantía de calidad
 
-`test_ortotipografia.py` contiene 45 pruebas en tres bloques:
-correcciones esperadas, **no intervención** (falsos positivos: decimales,
-horas, URLs, siglas, iniciales, rangos de años...) y generación de avisos.
-Ejecutar tras cualquier modificación:
+`test_revision.py` verifica el modo de corrección habitual, la posibilidad de
+aceptar y rechazar revisiones, la conservación del formato, las referencias
+y las anotaciones de PDF. Ejecutar tras cualquier modificación:
 
 ```bash
-python3 test_ortotipografia.py
+python -m pip install reportlab
+python -m unittest -v test_revision
 ```
 
 **Regla de mantenimiento:** ningún cambio en el corrector se da por bueno sin

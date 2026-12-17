@@ -54,6 +54,15 @@ CIERRA = "\u00bb"      # »
 COMILLA_ALTA_ABRE = "\u201c"   # “
 COMILLA_ALTA_CIERRA = "\u201d" # ”
 
+REFERENCIA_ESPACIO_SUSPENSIVOS = (
+    "Martínez de Sousa, Ortografía y ortotipografía del español actual, "
+    "3.ª ed. (2014), § 10.5.5.3, punto 5, p. 328.\n"
+    "RAE y ASALE, Diccionario panhispánico de dudas, «puntos suspensivos», § 1. "
+    "https://www.rae.es/dpd/puntos%20suspensivos\n"
+    "FundéuRAE, «Puntos suspensivos, claves para un uso adecuado», punto 3. "
+    "https://www.fundeu.es/recomendacion/puntos-suspensivos-claves-para-un-uso-adecuado/"
+)
+
 # Abreviaturas frecuentes en español tras las cuales un punto NO cierra frase.
 ABREVIATURAS = {
     "Sr", "Sra", "Srta", "Dr", "Dra", "D", "Dña", "Ud", "Vd", "Uds", "Vds",
@@ -109,15 +118,30 @@ class Resultado:
     cambios: list[Cambio] = field(default_factory=list)
     avisos: list[Aviso] = field(default_factory=list)
 
-    def informe(self) -> str:
+    def comentario_revision(self, original: str) -> str:
+        """Explicación común para comentarios de Word y anotaciones de PDF."""
+        notas = []
+        if self.texto != original:
+            notas.extend(
+                f"{c.regla} · {c.descripcion}\n{c.antes} → {c.despues}\n{c.referencia}"
+                for c in self.cambios
+            )
+        notas.extend(
+            f"{a.regla} · Revisar: {a.descripcion}\n{a.fragmento}\n{a.referencia}"
+            for a in self.avisos
+        )
+        return "\n\n".join(notas)
+
+    def informe(self, *, propuestas: bool = False) -> str:
+        estado = "propuestos" if propuestas else "aplicados"
         lineas = [
             "=" * 78,
             "INFORME DE CORRECCIÓN ORTOTIPOGRÁFICA",
-            f"Cambios automáticos aplicados: {len(self.cambios)}",
+            f"Cambios automáticos {estado}: {len(self.cambios)}",
             f"Avisos para revisión humana:   {len(self.avisos)}",
             "=" * 78,
             "",
-            "── CAMBIOS APLICADOS " + "─" * 57,
+            f"── CAMBIOS {estado.upper()} " + "─" * 57,
         ]
         if self.cambios:
             lineas += [str(c) for c in self.cambios]
@@ -155,6 +179,7 @@ CONFIG_DEFECTO = {
     "SUS-02": True,   # cuatro o más puntos → …
     "SUS-03": True,   # «etc.» seguido de … → «etc.» (no se combinan)
     "SUS-04": True,   # …. → …  /  espacio antes de … → eliminar
+    "SUS-05": True,   # espacio entre los puntos suspensivos y la palabra siguiente
 
     # --- GUIONES Y RAYAS ---
     "GUI-01": True,   # doble guion -- → raya —
@@ -282,6 +307,9 @@ class CorrectorOrtotipografico:
         ln = S("SUS-04", "Espacio sobrante antes de puntos suspensivos",
                "OLE 2010, §3.4.2.7", r"(\w) +" + ELLIPSIS, r"\1" + ELLIPSIS,
                ln, n, res)
+        ln = S("SUS-05", "Se añade un espacio entre los puntos suspensivos y la palabra siguiente",
+               REFERENCIA_ESPACIO_SUSPENSIVOS, ELLIPSIS + r"(?=[^\W\d_])",
+               ELLIPSIS + " ", ln, n, res)
 
         # GUI-01 / GUI-02 · rayas.
         ln = S("GUI-01", "Doble guion → raya",
